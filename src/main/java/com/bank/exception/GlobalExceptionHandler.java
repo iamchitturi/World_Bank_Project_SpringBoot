@@ -94,7 +94,7 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(
                 ErrorResponse.builder()
                         .code("INTERNAL_ERROR")
-                        .message(ex.getMessage())
+                        .message("An unexpected error occurred.")
                         .timestamp(LocalDateTime.now())
                         .build(),
                 HttpStatus.INTERNAL_SERVER_ERROR
