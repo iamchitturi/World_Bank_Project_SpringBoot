@@ -29,21 +29,11 @@ services:
         generateValue: true   # Render auto-generates a secure random value
 
       # ---- Redis ----
-      - key: REDIS_HOST
+      - key: REDIS_URL
         fromService:
           type: redis
           name: trustbank-redis
-          property: host
-      - key: REDIS_PORT
-        fromService:
-          type: redis
-          name: trustbank-redis
-          property: port
-      - key: REDIS_PASSWORD
-        fromService:
-          type: redis
-          name: trustbank-redis
-          property: password
+          property: connectionString
 
       # ---- Kafka (Aiven — set manually) ----
       - key: SPRING_KAFKA_BOOTSTRAP_SERVERS
