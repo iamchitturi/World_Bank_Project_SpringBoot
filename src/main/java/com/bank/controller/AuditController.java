@@ -6,9 +6,11 @@ import com.bank.repository.AuditLogRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.LocalDateTime;
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -23,12 +25,13 @@ public class AuditController {
     }
 
     @GetMapping
-    @Operation(summary = "Recent audit logs", description = "Get the 50 most recent audit log entries")
-    public ApiResponse<List<AuditLog>> recentLogs() {
-        return ApiResponse.<List<AuditLog>>builder()
+    @Operation(summary = "Recent audit logs", description = "Get audit log entries with pagination")
+    public ApiResponse<Page<AuditLog>> recentLogs(@RequestParam(defaultValue = "0") int page,
+                                                  @RequestParam(defaultValue = "50") int size) {
+        return ApiResponse.<Page<AuditLog>>builder()
                 .success(true)
                 .message("Audit logs fetched")
-                .data(auditLogRepository.findTop50ByOrderByTimestampDesc())
+                .data(auditLogRepository.findAll(PageRequest.of(page, size, org.springframework.data.domain.Sort.by("timestamp").descending())))
                 .timestamp(LocalDateTime.now())
                 .build();
     }

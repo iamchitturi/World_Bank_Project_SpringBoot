@@ -26,11 +26,6 @@ public class AdminAccountController {
         this.accountService = accountService;
     }
 
-    @GetMapping("/all")
-    @Operation(summary = "Get all accounts", description = "Fetch all accounts across the entire bank")
-    public ApiResponse<List<Account>> getAll() {
-        return ok(accountService.getAllAccounts(), "Accounts fetched");
-    }
 
     @GetMapping("/page")
     @Operation(summary = "Get accounts paginated", description = "Fetch accounts with pagination")

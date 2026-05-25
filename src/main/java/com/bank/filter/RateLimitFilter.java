@@ -2,7 +2,12 @@ package com.bank.filter;
 
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
+import io.github.bucket4j.BucketConfiguration;
 import io.github.bucket4j.Refill;
+import io.github.bucket4j.distributed.proxy.ProxyManager;
+import io.github.bucket4j.redis.lettuce.cas.LettuceBasedProxyManager;
+import io.lettuce.core.RedisClient;
+import jakarta.annotation.PostConstruct;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -11,6 +16,10 @@ import java.io.IOException;
 import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.redis.connection.RedisConnectionFactory;
+import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -18,15 +27,46 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Component
 public class RateLimitFilter extends OncePerRequestFilter {
 
-    private final Map<String, Bucket> cache = new ConcurrentHashMap<>();
+    private static final Logger log = LoggerFactory.getLogger(RateLimitFilter.class);
 
-    public Bucket resolveBucket(String ip) {
-        return cache.computeIfAbsent(ip, this::newBucket);
+    private final Map<String, Bucket> localCache = new ConcurrentHashMap<>();
+    private ProxyManager<byte[]> proxyManager;
+    private final RedisConnectionFactory redisConnectionFactory;
+
+    public RateLimitFilter(RedisConnectionFactory redisConnectionFactory) {
+        this.redisConnectionFactory = redisConnectionFactory;
     }
 
-    private Bucket newBucket(String ip) {
-        Bandwidth limit = Bandwidth.classic(120, Refill.greedy(120, Duration.ofMinutes(1)));
-        return Bucket.builder().addLimit(limit).build();
+    @PostConstruct
+    public void init() {
+        try {
+            if (redisConnectionFactory instanceof LettuceConnectionFactory lettuceFactory) {
+                var conn = lettuceFactory.getConnection();
+                conn.ping();
+                conn.close();
+                
+                RedisClient redisClient = (RedisClient) lettuceFactory.getNativeClient();
+                this.proxyManager = LettuceBasedProxyManager.builderFor(redisClient)
+                        .withExpirationStrategy(io.github.bucket4j.distributed.ExpirationAfterWriteStrategy.basedOnTimeForRefillingBucketUpToMax(Duration.ofSeconds(10)))
+                        .build();
+                log.info("✅ Redis is available — Rate limiting will be distributed");
+            }
+        } catch (Exception e) {
+            log.warn("⚠️ Redis is NOT available — Rate limiting will be in-memory local only. Error: {}", e.getMessage());
+        }
+    }
+
+    public Bucket resolveBucket(String ip) {
+        Bandwidth limit = Bandwidth.builder()
+                .capacity(120)
+                .refillGreedy(120, Duration.ofMinutes(1))
+                .build();
+                
+        if (proxyManager != null) {
+            return proxyManager.builder().build(ip.getBytes(), BucketConfiguration.builder().addLimit(limit).build());
+        }
+        
+        return localCache.computeIfAbsent(ip, key -> Bucket.builder().addLimit(limit).build());
     }
 
     @Override
