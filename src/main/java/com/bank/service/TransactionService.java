@@ -115,7 +115,7 @@ public class TransactionService {
         if (cursor == null || cursor <= 0) {
             cursor = Long.MAX_VALUE; // Fetch from top
         }
-        return transactionRepository.findByFromAccountOrToAccountAndIdLessThanOrderByIdDesc(
-            accountNumber, accountNumber, cursor, pageable);
+        return transactionRepository.findTransactionHistory(
+            accountNumber, cursor, pageable);
     }
 }

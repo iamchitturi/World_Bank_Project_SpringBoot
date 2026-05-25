@@ -36,6 +36,23 @@
         </encoder>
     </appender>
 
+    <!-- ===== TCP Appender (ship logs to Logstash) ===== -->
+    <appender name="LOGSTASH" class="net.logstash.logback.appender.LogstashTcpSocketAppender">
+        <destination>${LOGSTASH_HOST:-logstash}:${LOGSTASH_PORT:-5000}</destination>
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <includeMdcKeyName>correlationId</includeMdcKeyName>
+            <includeMdcKeyName>traceId</includeMdcKeyName>
+            <includeMdcKeyName>spanId</includeMdcKeyName>
+            <customFields>{"application":"${appName}"}</customFields>
+        </encoder>
+        <!-- Don't block app startup if Logstash is unavailable -->
+        <connectionStrategy>
+            <roundRobin>
+                <connectionTTL>5 minutes</connectionTTL>
+            </roundRobin>
+        </connectionStrategy>
+    </appender>
+
     <!-- ===== Profile: local (human-readable console) ===== -->
     <springProfile name="default,local">
         <root level="INFO">
@@ -43,11 +60,19 @@
         </root>
     </springProfile>
 
-    <!-- ===== Profile: production (JSON for ELK + file rotation) ===== -->
+    <!-- ===== Profile: production (JSON for ELK + file rotation + Logstash) ===== -->
     <springProfile name="prod,production">
         <root level="INFO">
             <appender-ref ref="JSON"/>
             <appender-ref ref="FILE"/>
+            <appender-ref ref="LOGSTASH"/>
+        </root>
+    </springProfile>
+
+    <!-- ===== Profile: render (JSON console only — no Logstash/file in PaaS) ===== -->
+    <springProfile name="render">
+        <root level="INFO">
+            <appender-ref ref="JSON"/>
         </root>
     </springProfile>
 

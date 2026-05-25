@@ -50,8 +50,10 @@ public class RedisConfig {
     @Bean
     public CacheManager cacheManager(RedisConnectionFactory connectionFactory) {
         try {
-            // Verify Redis is reachable
-            connectionFactory.getConnection().ping();
+            // Verify Redis is reachable (close connection after check)
+            var conn = connectionFactory.getConnection();
+            conn.ping();
+            conn.close();
             log.info("✅ Redis is available — using RedisCacheManager (distributed cache)");
 
             GenericJackson2JsonRedisSerializer serializer =
