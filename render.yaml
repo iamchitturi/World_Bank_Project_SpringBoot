@@ -51,7 +51,7 @@ services:
 
       # ---- Java options ----
       - key: JAVA_OPTS
-        value: "-Xms256m -Xmx512m"
+        value: "-Xms128m -Xmx256m"
 
     healthCheckPath: /actuator/health
 
