@@ -69,10 +69,10 @@
         </root>
     </springProfile>
 
-    <!-- ===== Profile: render (JSON console only — no Logstash/file in PaaS) ===== -->
+    <!-- ===== Profile: render (human-readable console for PaaS) ===== -->
     <springProfile name="render">
         <root level="INFO">
-            <appender-ref ref="JSON"/>
+            <appender-ref ref="CONSOLE"/>
         </root>
     </springProfile>
 
